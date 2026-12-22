@@ -96,7 +96,7 @@ export const siteConfig = {
     headingLine2: "SOMETHING",
     headingLine3: "MEANINGFUL.",
     subtitle:
-      "Have a shoot, edit, poster series, or visual identity in mind? Send a message directly using the form, or reach out via Instagram or email.",
+      "Have a shoot, edit, poster series, or visual identity in mind? Reach out directly via Instagram or email.",
     email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "revanthr7474@gmail.com",
     instagramHandle:
       process.env.NEXT_PUBLIC_INSTAGRAM_HANDLE || "@revanth.poojaryyy",

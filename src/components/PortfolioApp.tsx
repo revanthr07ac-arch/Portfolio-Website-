@@ -33,8 +33,6 @@ export function PortfolioApp() {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
   const [designFilter, setDesignFilter] = useState<DesignFilter>("All");
-  const [enquirySubject, setEnquirySubject] = useState<string>("");
-  const [enquiryCounter, setEnquiryCounter] = useState<number>(0);
 
   const openLightbox = useCallback((items: LightboxItem[], startIndex: number) => {
     setLightboxItems(items);
@@ -89,9 +87,7 @@ export function PortfolioApp() {
     }
   }, []);
 
-  const handleEnquire = useCallback((subject: string) => {
-    setEnquirySubject(subject);
-    setEnquiryCounter((c) => c + 1);
+  const handleEnquire = useCallback(() => {
     const contactEl = document.getElementById("contact");
     if (contactEl) {
       contactEl.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -119,10 +115,7 @@ export function PortfolioApp() {
         <AboutSection />
         <ExperienceSection />
         <ServicesSection onEnquire={handleEnquire} />
-        <ContactSection
-          prefilledSubject={enquirySubject}
-          subjectCounter={enquiryCounter}
-        />
+        <ContactSection />
       </main>
 
       <Footer />
