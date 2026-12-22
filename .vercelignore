@@ -1,0 +1,7 @@
+# Raw original asset folders (already optimized into public/media/)
+Designs/
+Pohotos/
+Videos/
+pfp/
+node_modules/
+.next/

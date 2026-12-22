@@ -1,0 +1,129 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import Image from "next/image";
+import { ArrowUpRight, Camera } from "lucide-react";
+import { photosCatalog, type PhotoItem } from "@/data/portfolio";
+import type { LightboxItem } from "@/components/LightboxModal";
+
+interface PhotographySectionProps {
+  onOpenLightbox: (items: LightboxItem[], startIndex: number) => void;
+}
+
+export function PhotographySection({ onOpenLightbox }: PhotographySectionProps) {
+  const seriesOptions = useMemo(() => {
+    const unique = Array.from(new Set(photosCatalog.map((p) => p.series)));
+    return ["All", ...unique];
+  }, []);
+
+  const [activeSeries, setActiveSeries] = useState<string>("All");
+
+  const visiblePhotos = useMemo(() => {
+    if (activeSeries === "All") return photosCatalog;
+    return photosCatalog.filter((p) => p.series === activeSeries);
+  }, [activeSeries]);
+
+  const toLightboxItems = (list: PhotoItem[]): LightboxItem[] =>
+    list.map((p) => ({
+      src: p.src,
+      title: p.title,
+      subtitle: `${p.series} · ${p.location}`,
+      description: p.description,
+      width: p.width,
+      height: p.height,
+    }));
+
+  return (
+    <section
+      id="photography"
+      className="mx-auto max-w-6xl border-t border-border px-4 py-14 sm:px-6 sm:py-16 lg:px-8"
+    >
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-2xl">
+          <div className="inline-flex items-center gap-2 text-xs font-medium tracking-wider text-secondary uppercase">
+            <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Discipline 01 · {photosCatalog.length} Photographs</span>
+          </div>
+          <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-primary sm:text-3xl">
+            Photography
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-secondary sm:text-base">
+            Every captured frame from South Mumbai nightscapes and Western Ghats waterfalls to street wildlife, botanical studies, and sculptural series—each presented individually.
+          </p>
+        </div>
+
+        <div
+          className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-border bg-surface p-1 self-start lg:self-auto"
+          role="tablist"
+          aria-label="Filter photographs by series"
+        >
+          {seriesOptions.map((series) => {
+            const active = activeSeries === series;
+            const count =
+              series === "All"
+                ? photosCatalog.length
+                : photosCatalog.filter((p) => p.series === series).length;
+            return (
+              <button
+                key={series}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveSeries(series)}
+                className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                  active
+                    ? "bg-btn-bg text-btn-text"
+                    : "text-secondary hover:bg-muted hover:text-primary"
+                }`}
+              >
+                {series} ({count})
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {visiblePhotos.map((photo, index) => (
+          <article
+            key={photo.id}
+            onClick={() => onOpenLightbox(toLightboxItems(visiblePhotos), index)}
+            className="surface-card group flex cursor-pointer flex-col overflow-hidden rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30"
+          >
+            <div className="relative aspect-[4/5] w-full overflow-hidden border-b border-border bg-muted">
+              <Image
+                src={photo.src}
+                alt={photo.title}
+                fill
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                className="object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02]"
+              />
+            </div>
+
+            <div className="flex flex-1 flex-col justify-between p-4">
+              <div>
+                <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-secondary">
+                  <span>{photo.series}</span>
+                  <span>{photo.location}</span>
+                </div>
+                <h3 className="mt-1.5 text-base font-semibold tracking-tight text-primary">
+                  {photo.title}
+                </h3>
+                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-secondary">
+                  {photo.description}
+                </p>
+              </div>
+
+              <div className="mt-3 flex items-center justify-end">
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-primary opacity-80 transition-opacity group-hover:opacity-100">
+                  Inspect Frame
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
