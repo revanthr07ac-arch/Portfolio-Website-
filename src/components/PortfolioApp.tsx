@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
+import { CustomCursor } from "@/components/CustomCursor";
 import { Navbar } from "@/components/Navbar";
 import { LightboxModal, type LightboxItem } from "@/components/LightboxModal";
 import { VideoModal } from "@/components/VideoModal";
 import { HeroSection } from "@/sections/HeroSection";
-import { SkillsBarSection } from "@/sections/SkillsBarSection";
+import { ShowreelSection } from "@/sections/ShowreelSection";
 import { FeaturedWorkSection } from "@/sections/FeaturedWorkSection";
+import { SkillsBarSection } from "@/sections/SkillsBarSection";
 import { PhotographySection } from "@/sections/PhotographySection";
 import { VideographySection } from "@/sections/VideographySection";
 import { VideoEditingSection } from "@/sections/VideoEditingSection";
@@ -32,6 +34,7 @@ export function PortfolioApp() {
   const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
   const [designFilter, setDesignFilter] = useState<DesignFilter>("All");
   const [enquirySubject, setEnquirySubject] = useState<string>("");
+  const [enquiryCounter, setEnquiryCounter] = useState<number>(0);
 
   const openLightbox = useCallback((items: LightboxItem[], startIndex: number) => {
     setLightboxItems(items);
@@ -63,7 +66,7 @@ export function PortfolioApp() {
         const items: LightboxItem[] = project.galleryImages.map((img) => ({
           src: img.src,
           title: img.title,
-          subtitle: project.title,
+          subtitle: `${project.title} (${project.year})`,
           description: img.caption,
           width: img.width,
           height: img.height,
@@ -88,6 +91,7 @@ export function PortfolioApp() {
 
   const handleEnquire = useCallback((subject: string) => {
     setEnquirySubject(subject);
+    setEnquiryCounter((c) => c + 1);
     const contactEl = document.getElementById("contact");
     if (contactEl) {
       contactEl.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -96,12 +100,14 @@ export function PortfolioApp() {
 
   return (
     <div className="flex min-h-screen flex-col bg-bg text-primary">
+      <CustomCursor />
       <Navbar />
 
       <main className="flex-1">
         <HeroSection />
-        <SkillsBarSection onSelectSkill={handleSelectSkill} />
+        <ShowreelSection onOpenVideo={openVideo} />
         <FeaturedWorkSection onOpenProject={handleOpenFeaturedProject} />
+        <SkillsBarSection onSelectSkill={handleSelectSkill} />
         <PhotographySection onOpenLightbox={openLightbox} />
         <VideographySection onOpenVideo={openVideo} />
         <VideoEditingSection onOpenVideo={openVideo} />
@@ -111,9 +117,12 @@ export function PortfolioApp() {
           onOpenLightbox={openLightbox}
         />
         <AboutSection />
-        <ServicesSection onEnquire={handleEnquire} />
         <ExperienceSection />
-        <ContactSection selectedEnquiry={enquirySubject} />
+        <ServicesSection onEnquire={handleEnquire} />
+        <ContactSection
+          prefilledSubject={enquirySubject}
+          subjectCounter={enquiryCounter}
+        />
       </main>
 
       <Footer />

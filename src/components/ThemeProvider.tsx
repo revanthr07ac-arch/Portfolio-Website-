@@ -11,10 +11,10 @@ interface ThemeContextValue {
   setTheme: (theme: Theme) => void;
 }
 
-const STORAGE_KEY = "revanth-portfolio-theme";
+const STORAGE_KEY = "revanth-portfolio-theme-v2";
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: "light",
+  theme: "dark",
   mounted: false,
   toggleTheme: () => {},
   setTheme: () => {},
@@ -30,29 +30,13 @@ function applyThemeClass(theme: Theme) {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("light");
+  const [theme, setThemeState] = useState<Theme>("dark");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     const isDark = document.documentElement.classList.contains("dark");
     setThemeState(isDark ? "dark" : "light");
     setMounted(true);
-
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    const handleSystemChange = (event: MediaQueryListEvent) => {
-      try {
-        const stored = window.localStorage.getItem(STORAGE_KEY);
-        if (stored === "light" || stored === "dark") return;
-      } catch {
-        // Ignore storage restrictions
-      }
-      const next: Theme = event.matches ? "dark" : "light";
-      applyThemeClass(next);
-      setThemeState(next);
-    };
-
-    mediaQuery.addEventListener("change", handleSystemChange);
-    return () => mediaQuery.removeEventListener("change", handleSystemChange);
   }, []);
 
   const setTheme = (next: Theme) => {

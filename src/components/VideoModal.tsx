@@ -110,7 +110,9 @@ export function VideoModal({ video, onClose }: VideoModalProps) {
             <button
               type="button"
               onClick={handleToggleMute}
-              aria-label={isMuted ? "Unmute audio" : "Mute audio"}
+              aria-label={
+                isMuted ? "Muted — click to unmute" : "Sound On — click to mute"
+              }
               className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-bg px-2.5 text-xs font-medium text-primary transition-colors hover:bg-muted"
             >
               {isMuted ? (
@@ -120,7 +122,7 @@ export function VideoModal({ video, onClose }: VideoModalProps) {
                 </>
               ) : (
                 <>
-                  <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Volume2 className="h-3.5 w-3.5 text-lime-ink" aria-hidden="true" />
                   <span>Sound On</span>
                 </>
               )}

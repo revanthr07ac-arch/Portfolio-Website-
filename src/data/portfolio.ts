@@ -1,4 +1,9 @@
-export type WorkCategory = "Photography" | "Videography" | "Graphic Design";
+export type WorkCategory =
+  | "Photography"
+  | "Videography"
+  | "Graphic Design"
+  | "Branding"
+  | "Video Editing";
 export type DesignSubCategory = "Posters" | "Thumbnails" | "Branding & Campaigns";
 
 export interface PhotoItem {
@@ -45,6 +50,7 @@ export interface FeaturedProject {
   id: string;
   title: string;
   category: WorkCategory;
+  year: string;
   shortDescription: string;
   fullDescription: string;
   coverSrc: string;
@@ -831,6 +837,7 @@ export const featuredProjects: FeaturedProject[] = [
     id: "feat-echoes-of-valor",
     title: "Echoes of Valor — Photo Series",
     category: "Photography",
+    year: "2026",
     shortDescription: "Five-part sculptural & architectural editorial study exploring form, light, and bold typography.",
     fullDescription:
       "A cohesive five-frame photography and art-direction series (Bravery, Freedom, Sacrifice, Silence, Blood) combining monumental bronze sculptures and quiet sunlit corridors with custom editorial type.",
@@ -852,6 +859,7 @@ export const featuredProjects: FeaturedProject[] = [
     id: "feat-moments-movie",
     title: "Some Moments Deserve to Be a Movie",
     category: "Videography",
+    year: "2026",
     shortDescription: "Monochrome festival cinematography film capturing motion, rhythm, and human energy.",
     fullDescription:
       "A widescreen monochrome event film shot during Dandiya night, using tight crowd immersion, natural ambient motion, and cinema-inspired pacing.",
@@ -864,16 +872,17 @@ export const featuredProjects: FeaturedProject[] = [
   },
   {
     id: "feat-biteboxx-vidlend",
-    title: "BiteBoxx & Brand Collateral",
-    category: "Graphic Design",
-    shortDescription: "Print-ready food menu design, product ads, and promotional posters built for local brands.",
+    title: "BiteBoxx & Vidlend Brand Collateral",
+    category: "Branding",
+    year: "2025",
+    shortDescription: "Print-ready food menu design, agency promotional poster, and brand identity systems.",
     fullDescription:
-      "Commercial visual design work spanning the BiteBoxx menu poster, Vidlend social media campaign poster, and product showcase layouts for Instax and beverage brands.",
+      "Commercial branding and visual collateral spanning the BiteBoxx menu poster, Vidlend social media campaign poster, and FrameForge visual direction sheet.",
     coverSrc: "/media/designs/biteboxx-menu.jpg",
     coverWidth: 1159,
     coverHeight: 1500,
     coverPosition: "top",
-    deliverables: ["Menu Print Layout", "Brand Campaign", "Product Key Art"],
+    deliverables: ["Brand Collateral", "Menu Print Layout", "Identity Sheet"],
     kind: "gallery",
     galleryImages: [
       {
@@ -893,51 +902,34 @@ export const featuredProjects: FeaturedProject[] = [
         pdf: "/media/docs/vidlend-social-poster.pdf",
       },
       {
-        src: "/media/designs/instax-wide-400-campaign.jpg",
-        title: "Instax Wide 400 Product Ad",
-        caption: "Studio product feature graphic",
-        width: 1200,
-        height: 1500,
+        src: "/media/designs/revanth-poojary-direction-sheet.jpg",
+        title: "FrameForge Direction Banner",
+        caption: "Art direction with a focus on form & identity",
+        width: 1500,
+        height: 843,
       },
     ],
   },
   {
-    id: "feat-mumbai-nights",
-    title: "Mumbai After Dusk — Architecture",
-    category: "Photography",
-    shortDescription: "Night architectural photography across Gateway of India, Taj Palace dome, and heritage facades.",
+    id: "feat-acharya-habba-launch",
+    title: "Acharya Habba Launch & Narrative Edits",
+    category: "Video Editing",
+    year: "2026",
+    shortDescription: "Fast-paced festival launch cut, beat-synced concert reels, and 60fps documentary edits.",
     fullDescription:
-      "An architectural field study photographed in South Mumbai after sundown, highlighting illuminated heritage masonry, deep negative space, and harbour horizons.",
-    coverSrc: "/media/photos/mumbai-gateway-night.jpg",
-    coverWidth: 1280,
-    coverHeight: 1600,
-    deliverables: ["Night Photography", "Architectural Framing", "Monochrome Variant"],
-    kind: "gallery",
-    galleryImages: [
-      { src: "/media/photos/mumbai-gateway-night.jpg", title: "Gateway of India", caption: "Low-angle night exposure", width: 1280, height: 1600 },
-      { src: "/media/photos/mumbai-taj-dome-night.jpg", title: "Taj Mahal Palace Dome", caption: "Isolated dome night study", width: 1280, height: 1600 },
-      { src: "/media/photos/mumbai-heritage-facade.jpg", title: "Heritage Balconies", caption: "Warm amber facade rhythm", width: 1280, height: 1600 },
-      { src: "/media/photos/mumbai-harbour-mono.jpg", title: "Mumbai Harbour (Mono)", caption: "Monochrome harbour panorama", width: 1600, height: 900 },
-    ],
-  },
-  {
-    id: "feat-acharya-habba-films",
-    title: "Acharya Habba — Event & Stage Films",
-    category: "Videography",
-    shortDescription: "60fps festival launch edits, aerial drift sequences, and live concert stage reels.",
-    fullDescription:
-      "Multi-deliverable event film suite produced for Acharya Habba, spanning the ceremonial launch edit, aerial motorsport reel, and high-framerate concert stage coverage.",
-    coverSrc: "/media/video-posters/reason-aerial-drift.jpg",
-    coverWidth: 1280,
-    coverHeight: 720,
-    deliverables: ["Aerial & Stage Coverage", "60fps Reels", "Launch Aftermovie"],
+      "Post-production showcase blending ceremonial launch footage, beat-matched stage energy, and narrative street documentary pacing.",
+    coverSrc: "/media/video-posters/acharya-habba-launch.jpg",
+    coverWidth: 640,
+    coverHeight: 360,
+    deliverables: ["Rhythmic Cut", "Color Grade", "Audio Sync"],
     kind: "video",
-    videoId: "reason-aerial-drift",
+    videoId: "acharya-habba-launch",
   },
   {
     id: "feat-editorial-posters",
     title: "FrameForge Editorial Poster Series",
     category: "Graphic Design",
+    year: "2026",
     shortDescription: "Conceptual character, sports, and music posters crafted with layered light and bold type.",
     fullDescription:
       "A curated collection of poster art created under FrameForge and Film.ly—exploring silhouette drama, halftone textures, and expressive display typography.",
@@ -954,6 +946,63 @@ export const featuredProjects: FeaturedProject[] = [
       { src: "/media/designs/crew-messi-tribute.jpg", title: "Messi Collage", caption: "Monochrome career tribute", width: 1125, height: 1500 },
       { src: "/media/designs/hope-editorial-poster.jpg", title: "HOPE", caption: "Minimalist graphic poster", width: 1080, height: 1350 },
       { src: "/media/designs/shankar-nag-tribute.jpg", title: "Shankar Nag", caption: "Kannada cinema heritage poster", width: 1500, height: 1500 },
+    ],
+  },
+  {
+    id: "feat-mumbai-nights",
+    title: "Mumbai After Dusk — Architecture",
+    category: "Photography",
+    year: "2026",
+    shortDescription: "Night architectural photography across Gateway of India, Taj Palace dome, and heritage facades.",
+    fullDescription:
+      "An architectural field study photographed in South Mumbai after sundown, highlighting illuminated heritage masonry, deep negative space, and harbour horizons.",
+    coverSrc: "/media/photos/mumbai-gateway-night.jpg",
+    coverWidth: 1280,
+    coverHeight: 1600,
+    deliverables: ["Night Photography", "Architectural Framing", "Harbour Panorama"],
+    kind: "gallery",
+    galleryImages: [
+      { src: "/media/photos/mumbai-gateway-night.jpg", title: "Gateway of India", caption: "Low-angle night exposure", width: 1280, height: 1600 },
+      { src: "/media/photos/mumbai-taj-dome-night.jpg", title: "Taj Mahal Palace Dome", caption: "Isolated dome night study", width: 1280, height: 1600 },
+      { src: "/media/photos/mumbai-heritage-facade.jpg", title: "Heritage Balconies", caption: "Warm amber facade rhythm", width: 1280, height: 1600 },
+      { src: "/media/photos/mumbai-harbour-color.jpg", title: "Mumbai Harbour Skyline", caption: "Coastal daylight study", width: 1600, height: 900 },
+      { src: "/media/photos/mumbai-harbour-mono.jpg", title: "Mumbai Harbour — Monochrome", caption: "Monochrome harbour panorama", width: 1600, height: 900 },
+    ],
+  },
+  {
+    id: "feat-acharya-habba-films",
+    title: "Reason — Aerial Drift & Stage Reels",
+    category: "Videography",
+    year: "2026",
+    shortDescription: "Aerial motorsport cut and 60fps vertical concert reels captured on location.",
+    fullDescription:
+      "High-energy aerial and live stage cinematography spanning drone motorsport framing and 60fps concert stage coverage.",
+    coverSrc: "/media/video-posters/reason-aerial-drift.jpg",
+    coverWidth: 1280,
+    coverHeight: 720,
+    deliverables: ["Aerial Framing", "60fps Reels", "Live Concert"],
+    kind: "video",
+    videoId: "reason-aerial-drift",
+  },
+  {
+    id: "feat-commercial-campaigns",
+    title: "Commercial Product & Ad Visuals",
+    category: "Graphic Design",
+    year: "2025",
+    shortDescription: "Product key art and commercial campaign posters for beverage, delivery, and camera brands.",
+    fullDescription:
+      "High-impact advertising composites pairing packshot lighting, dynamic splash treatments, and crisp brand typography.",
+    coverSrc: "/media/designs/instax-wide-400-campaign.jpg",
+    coverWidth: 1200,
+    coverHeight: 1500,
+    coverPosition: "top",
+    deliverables: ["Product Ad", "Composite Art", "Social Visuals"],
+    kind: "gallery",
+    galleryImages: [
+      { src: "/media/designs/instax-wide-400-campaign.jpg", title: "Instax Wide 400", caption: "Camera product showcase", width: 1200, height: 1500 },
+      { src: "/media/designs/sprite-splash-campaign.jpg", title: "Sprite Splash", caption: "Commercial beverage composite", width: 1500, height: 1500 },
+      { src: "/media/designs/redbull-fuel-campaign.jpg", title: "Red Bull Energy", caption: "High-contrast product campaign", width: 1500, height: 1500 },
+      { src: "/media/designs/zomato-delivery-campaign.jpg", title: "Zomato Campaign", caption: "Delivery visual composition", width: 1500, height: 1500 },
     ],
   },
 ];

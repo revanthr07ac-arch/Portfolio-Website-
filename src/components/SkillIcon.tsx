@@ -5,6 +5,7 @@ import {
   Layers,
   PenTool,
   Scissors,
+  Sparkles,
   Video,
 } from "lucide-react";
 
@@ -15,7 +16,8 @@ export type DisciplineIconName =
   | "pen-tool"
   | "image"
   | "layers"
-  | "clapperboard";
+  | "clapperboard"
+  | "sparkles";
 
 export function SkillIcon({
   name,
@@ -39,5 +41,7 @@ export function SkillIcon({
       return <Layers className={className} aria-hidden="true" />;
     case "clapperboard":
       return <Clapperboard className={className} aria-hidden="true" />;
+    case "sparkles":
+      return <Sparkles className={className} aria-hidden="true" />;
   }
 }
