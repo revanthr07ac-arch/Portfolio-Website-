@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { PortfolioImage } from "@/components/PortfolioImage";
 import { siteConfig } from "@/data/site";
 
 interface ProfileAvatarProps {
@@ -11,22 +11,19 @@ export function ProfileAvatar({ size = "hero", className = "" }: ProfileAvatarPr
 
   return (
     <div
-      className={`relative overflow-hidden border border-border bg-surface select-none ${
-        isHero ? "rounded-xl" : "rounded-xl"
-      } ${className}`}
+      className={`relative overflow-hidden rounded-xl border border-border bg-surface select-none ${className}`}
       style={{ boxShadow: "var(--card-shadow)" }}
     >
-      <Image
+      <PortfolioImage
         src={siteConfig.profileImage}
         alt={`${siteConfig.fullName} monochrome portrait`}
-        fill
         sizes={
           isHero
-            ? "(max-width: 768px) 280px, 360px"
-            : "(max-width: 768px) 320px, 420px"
+            ? "(max-width: 768px) 320px, 360px"
+            : "(max-width: 768px) 360px, 440px"
         }
         className="object-cover object-bottom grayscale contrast-110"
-        priority={isHero}
+        preload={isHero}
       />
     </div>
   );

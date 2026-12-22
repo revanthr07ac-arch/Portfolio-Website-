@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import Image from "next/image";
+import { PortfolioImage } from "@/components/PortfolioImage";
 import { ArrowUpRight, FileText, PenTool } from "lucide-react";
 import { Reveal } from "@/components/Reveal";
 import {
@@ -118,10 +118,9 @@ export function GraphicDesignSection({
                     isWideDesign ? "aspect-[16/9]" : "aspect-[4/5]"
                   }`}
                 >
-                  <Image
+                  <PortfolioImage
                     src={design.src}
                     alt={design.title}
-                    fill
                     sizes={
                       isWideDesign
                         ? "(max-width: 1024px) 100vw, 66vw"

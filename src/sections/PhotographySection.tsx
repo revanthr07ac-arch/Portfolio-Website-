@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Image from "next/image";
+import { PortfolioImage } from "@/components/PortfolioImage";
 import { ArrowUpRight, Camera } from "lucide-react";
 import { SelectionFrame } from "@/components/EditorialDecor";
 import { Reveal } from "@/components/Reveal";
@@ -90,6 +90,12 @@ export function PhotographySection({ onOpenLightbox }: PhotographySectionProps) 
           {visiblePhotos.map((photo, index) => {
             const isLandscape = photo.width > photo.height;
             const spanWide = isLandscape && visiblePhotos.length > 2;
+            const isUltraWideOrEditorial =
+              photo.id === "storm-clouds-sunbeams" ||
+              photo.id === "pink-lotus-editorial";
+            const imgClass = `${
+              isUltraWideOrEditorial ? "object-contain p-2" : "object-cover"
+            } transition-transform duration-300 group-hover:scale-[1.02]`;
 
             return (
               <article
@@ -106,25 +112,23 @@ export function PhotographySection({ onOpenLightbox }: PhotographySectionProps) 
                 >
                   {index === 0 && activeSeries === "All" ? (
                     <SelectionFrame label="FEATURED FRAME" accent="lime" className="h-full w-full !border-0 !p-0">
-                      <Image
+                      <PortfolioImage
                         src={photo.src}
                         alt={photo.title}
-                        fill
                         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                        className="object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02]"
+                        className={imgClass}
                       />
                     </SelectionFrame>
                   ) : (
-                    <Image
+                    <PortfolioImage
                       src={photo.src}
                       alt={photo.title}
-                      fill
                       sizes={
                         spanWide
                           ? "(max-width: 1024px) 100vw, 66vw"
                           : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                       }
-                      className="object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02]"
+                      className={imgClass}
                     />
                   )}
                 </div>

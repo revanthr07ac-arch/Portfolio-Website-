@@ -9,7 +9,9 @@ A dark-editorial and expressive creative portfolio built with **Next.js (App Rou
 - `src/sections/` — Dedicated page sections (`HeroSection`, `ShowreelSection`, `FeaturedWorkSection`, `SkillsBarSection`, `PhotographySection`, `VideographySection`, `VideoEditingSection`, `GraphicDesignSection`, `AboutSection`, `ExperienceSection`, `ServicesSection`, `ContactSection`, `Footer`).
 - `src/data/` — Data-driven configuration (`site.ts`) and media catalog (`portfolio.ts`).
 - `src/styles/` — Design tokens for Dark Mode (default) and Light Mode (`globals.css`).
-- `public/media/` — Web-optimized photography, graphic designs, PDF documents, video reels, profile portrait, and extracted video poster frames.
+- `public/images/` — Organized high-resolution images across `photography/`, `posters/`, `thumbnails/`, `branding/`, `graphic-design/`, and `profile/`.
+- `public/videos/` — Web-ready H.264 + AAC-LC `.mp4` videos.
+- `public/docs/` — Original PDF design deliverables.
 
 ## Running Locally
 
@@ -23,16 +25,16 @@ Open `http://localhost:3000`.
 ## Updating Content & Social Links
 
 - **Showreel video**: Set `siteConfig.showreel.defaultVideoId` in `src/data/site.ts` or add a new reel to `src/data/portfolio.ts`.
-- **Profile photo**: Replace `public/media/profile.jpg` (or update `profileImage` in `src/data/site.ts`).
+- **Profile photo**: Replace `public/images/profile/profile.jpg` (or update `profileImage` in `src/data/site.ts`).
 - **Photos, Videos, Designs**: Edit `src/data/portfolio.ts` to add, reorder, or remove items.
 - **Contact & Social links**: Edit `siteConfig.contact` in `src/data/site.ts` or set `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_INSTAGRAM_URL`, `NEXT_PUBLIC_INSTAGRAM_HANDLE`, and `NEXT_PUBLIC_LINKEDIN_URL` in `.env.local`.
 
-## Contact Form Delivery Setup
+## Contact Form Email Setup (Resend)
 
-Copy `.env.example` to `.env.local` and configure one provider:
+Copy `.env.example` to `.env.local` (and add the same variables in Vercel Project Settings → Environment Variables):
 
-- **Resend**: Set `RESEND_API_KEY` and `CONTACT_TO_EMAIL` (plus optional `CONTACT_FROM_EMAIL`).
-- **SMTP (Nodemailer)**: Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `CONTACT_TO_EMAIL`.
-- **Webhook / Formspree**: Set `CONTACT_WEBHOOK_URL`.
+- `RESEND_API_KEY` — Secret API key from your Resend dashboard (never exposed to the client).
+- `CONTACT_EMAIL` — Destination inbox that receives portfolio enquiries (e.g. `revanthr7474@gmail.com`).
+- `RESEND_FROM_EMAIL` — Verified sender address in Resend (e.g. `Portfolio Contact <contact@yourdomain.com>`, or `Portfolio Contact <onboarding@resend.dev>` for initial Resend testing).
 
-If no delivery provider is configured on the server, `/api/contact` returns HTTP `503` and shows a transparent notice instead of faking a successful submission.
+If `RESEND_API_KEY` or `CONTACT_EMAIL` is missing, `/api/contact` returns HTTP `503` and displays an honest error notice instead of faking a successful submission.

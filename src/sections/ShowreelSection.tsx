@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import Image from "next/image";
+import { PortfolioImage } from "@/components/PortfolioImage";
 import { Clapperboard, Clock, Play, Volume2 } from "lucide-react";
 import { HandArrow, SparkDoodle } from "@/components/EditorialDecor";
 import { Reveal } from "@/components/Reveal";
@@ -101,10 +101,9 @@ export function ShowreelSection({ onOpenVideo }: ShowreelSectionProps) {
                 className="group relative block w-full cursor-pointer overflow-hidden rounded-xl border border-border bg-black text-left transition-colors hover:border-lime"
               >
                 <div className="relative aspect-video w-full overflow-hidden">
-                  <Image
+                  <PortfolioImage
                     src={activeReel.poster}
                     alt={activeReel.title}
-                    fill
                     sizes="(max-width: 1024px) 100vw, 660px"
                     className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   />

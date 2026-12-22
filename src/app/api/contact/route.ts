@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import nodemailer from "nodemailer";
+import { Resend } from "resend";
 
 interface ContactPayload {
   name?: string;
@@ -10,6 +10,51 @@ interface ContactPayload {
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+const RATE_LIMIT_MAX_REQUESTS = 5;
+
+const ipSubmissions = new Map<string, number[]>();
+
+function getClientIp(request: Request): string {
+  const forwardedFor = request.headers.get("x-forwarded-for");
+  if (forwardedFor) {
+    const first = forwardedFor.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+  return "unknown";
+}
+
+function checkRateLimit(ip: string): { allowed: boolean; retryAfterSec: number } {
+  const now = Date.now();
+  const windowStart = now - RATE_LIMIT_WINDOW_MS;
+
+  if (ipSubmissions.size > 1000) {
+    for (const [key, timestamps] of ipSubmissions.entries()) {
+      const recent = timestamps.filter((t) => t > windowStart);
+      if (recent.length === 0) {
+        ipSubmissions.delete(key);
+      } else {
+        ipSubmissions.set(key, recent);
+      }
+    }
+  }
+
+  const timestamps = (ipSubmissions.get(ip) || []).filter((t) => t > windowStart);
+  if (timestamps.length >= RATE_LIMIT_MAX_REQUESTS) {
+    const oldest = timestamps[0] ?? now;
+    const retryAfterSec = Math.max(
+      1,
+      Math.ceil((oldest + RATE_LIMIT_WINDOW_MS - now) / 1000)
+    );
+    return { allowed: false, retryAfterSec };
+  }
+
+  timestamps.push(now);
+  ipSubmissions.set(ip, timestamps);
+  return { allowed: true, retryAfterSec: 0 };
+}
 
 function sanitizeLine(value: unknown, maxLen: number): string {
   if (typeof value !== "string") return "";
@@ -22,6 +67,22 @@ function sanitizeMessage(value: unknown, maxLen: number): string {
 }
 
 export async function POST(request: Request) {
+  const clientIp = getClientIp(request);
+  const rate = checkRateLimit(clientIp);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "Too many enquiries sent from your network. Please wait a few minutes before trying again.",
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rate.retryAfterSec) },
+      }
+    );
+  }
+
   let body: ContactPayload;
   try {
     body = (await request.json()) as ContactPayload;
@@ -32,6 +93,7 @@ export async function POST(request: Request) {
     );
   }
 
+  // Honeypot spam trap
   if (typeof body.website === "string" && body.website.trim().length > 0) {
     return NextResponse.json(
       { ok: false, error: "Submission rejected." },
@@ -69,52 +131,54 @@ export async function POST(request: Request) {
     );
   }
 
-  const toEmail =
-    process.env.CONTACT_TO_EMAIL ||
-    process.env.NEXT_PUBLIC_CONTACT_EMAIL ||
-    "revanthr7474@gmail.com";
-  const resendApiKey = process.env.RESEND_API_KEY;
-  const smtpHost = process.env.SMTP_HOST;
-  const smtpUser = process.env.SMTP_USER;
-  const smtpPass = process.env.SMTP_PASS;
-  const webhookUrl = process.env.CONTACT_WEBHOOK_URL;
+  const resendApiKey = process.env.RESEND_API_KEY?.trim();
+  const contactEmail = process.env.CONTACT_EMAIL?.trim();
+  const fromEmail =
+    process.env.RESEND_FROM_EMAIL?.trim() ||
+    "Portfolio Contact <onboarding@resend.dev>";
 
-  const textBody = [
-    `Portfolio Enquiry from ${name}`,
-    `Reply-To: ${email}`,
+  if (!resendApiKey || !contactEmail) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "Email service is not configured yet (missing RESEND_API_KEY or CONTACT_EMAIL). Please reach out directly via Instagram or email.",
+      },
+      { status: 503 }
+    );
+  }
+
+  const emailSubject = `New Portfolio Enquiry \u2014 ${subject}`;
+  const emailText = [
+    "New project enquiry received.",
+    "",
+    `Name: ${name}`,
+    "",
+    `Email: ${email}`,
+    "",
     `Subject: ${subject}`,
     "",
+    "Message:",
     message,
   ].join("\n");
 
-  if (resendApiKey && toEmail) {
-    const fromEmail =
-      process.env.CONTACT_FROM_EMAIL ||
-      "Portfolio Contact <onboarding@resend.dev>";
-
-    const resendRes = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${resendApiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: [toEmail],
-        reply_to: email,
-        subject: `[Portfolio] ${subject}`,
-        text: textBody,
-      }),
+  try {
+    const resend = new Resend(resendApiKey);
+    const { data, error } = await resend.emails.send({
+      from: fromEmail,
+      to: contactEmail,
+      replyTo: email,
+      subject: emailSubject,
+      text: emailText,
     });
 
-    if (!resendRes.ok) {
-      const errDetail = await resendRes.text().catch(() => "");
-      console.error("Resend contact error:", resendRes.status, errDetail);
+    if (error || !data?.id) {
+      console.error("Resend delivery error:", error?.message || "Missing email ID");
       return NextResponse.json(
         {
           ok: false,
           error:
-            "Email delivery service failed to send your message. Please reach out directly via Instagram or email.",
+            "Could not deliver your message via email right now. Please try again later or message me directly on Instagram.",
         },
         { status: 502 }
       );
@@ -122,92 +186,21 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       ok: true,
+      id: data.id,
       message: "Message sent successfully. I'll get back to you soon.",
     });
+  } catch (err) {
+    console.error(
+      "Resend unexpected error:",
+      err instanceof Error ? err.message : "Unknown error"
+    );
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "Email delivery service encountered an unexpected error. Please try again later or reach out directly via Instagram.",
+      },
+      { status: 502 }
+    );
   }
-
-  if (smtpHost && smtpUser && smtpPass && toEmail) {
-    try {
-      const port = Number(process.env.SMTP_PORT || 587);
-      const secure = process.env.SMTP_SECURE === "true" || port === 465;
-
-      const transporter = nodemailer.createTransport({
-        host: smtpHost,
-        port,
-        secure,
-        auth: { user: smtpUser, pass: smtpPass },
-      });
-
-      await transporter.sendMail({
-        from: process.env.CONTACT_FROM_EMAIL || smtpUser,
-        to: toEmail,
-        replyTo: email,
-        subject: `[Portfolio] ${subject}`,
-        text: textBody,
-      });
-
-      return NextResponse.json({
-        ok: true,
-        message: "Message sent successfully. I'll get back to you soon.",
-      });
-    } catch (error) {
-      console.error("SMTP contact error:", error);
-      return NextResponse.json(
-        {
-          ok: false,
-          error:
-            "SMTP mail server could not deliver your message. Please reach out via Instagram or email.",
-        },
-        { status: 502 }
-      );
-    }
-  }
-
-  if (webhookUrl) {
-    try {
-      const hookRes = await fetch(webhookUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({ name, email, subject, message }),
-      });
-
-      if (!hookRes.ok) {
-        return NextResponse.json(
-          {
-            ok: false,
-            error:
-              "Message webhook rejected the submission. Please reach out via Instagram or email.",
-          },
-          { status: 502 }
-        );
-      }
-
-      return NextResponse.json({
-        ok: true,
-        message: "Message delivered successfully. Thank you for reaching out!",
-      });
-    } catch (error) {
-      console.error("Webhook contact error:", error);
-      return NextResponse.json(
-        {
-          ok: false,
-          error:
-            "Could not reach the contact webhook. Please reach out via Instagram or email.",
-        },
-        { status: 502 }
-      );
-    }
-  }
-
-  return NextResponse.json(
-    {
-      ok: false,
-      error:
-        "Contact email delivery is not configured on the server yet (set RESEND_API_KEY, SMTP settings, or CONTACT_WEBHOOK_URL). You can reach me directly on Instagram (@revanth.poojaryyy) or via email.",
-    },
-    { status: 503 }
-  );
 }

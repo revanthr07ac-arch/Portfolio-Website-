@@ -50,7 +50,7 @@ export const siteConfig = {
   title: "Revanth Poojary — Creative Designer, Photographer & Filmmaker",
   description:
     "I capture moments, create visuals and turn ideas into stories. Creative portfolio across photography, cinematography, video editing, graphic design, and branding.",
-  profileImage: "/media/profile.jpg",
+  profileImage: "/images/profile/profile.jpg",
   availabilityText: "Open to opportunities",
   location: "Bengaluru & Koppa, Karnataka",
   hero: {

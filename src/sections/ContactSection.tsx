@@ -58,6 +58,7 @@ export function ContactSection({
   }>({ type: "idle" });
 
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const isSubmittingRef = useRef(false);
 
   useEffect(() => {
     if (prefilledSubject && subjectCounter > 0) {
@@ -90,6 +91,10 @@ export function ContactSection({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingRef.current || status.type === "submitting") {
+      return;
+    }
+
     const fieldErrors = validate();
     setErrors(fieldErrors);
 
@@ -101,6 +106,7 @@ export function ContactSection({
       return;
     }
 
+    isSubmittingRef.current = true;
     setStatus({ type: "submitting" });
 
     try {
@@ -149,6 +155,8 @@ export function ContactSection({
         message:
           "Network error while sending your message. Please try again or reach out via Instagram or email.",
       });
+    } finally {
+      isSubmittingRef.current = false;
     }
   };
 

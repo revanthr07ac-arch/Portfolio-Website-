@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Image from "next/image";
+import { PortfolioImage } from "@/components/PortfolioImage";
 import { Clapperboard, Clock, Play, Volume2 } from "lucide-react";
 import { Reveal } from "@/components/Reveal";
 import { videosCatalog, type VideoItem } from "@/data/portfolio";
@@ -79,16 +79,19 @@ export function VideographySection({ onOpenVideo }: VideographySectionProps) {
             return (
               <article
                 key={video.id}
-                onClick={() => onOpenVideo(video)}
-                className={`surface-card group flex cursor-pointer flex-col overflow-hidden rounded-xl transition-all duration-200 hover:-translate-y-0.5 hover:border-lime-ink ${
+                className={`surface-card group flex flex-col overflow-hidden rounded-xl transition-all duration-200 hover:-translate-y-0.5 hover:border-lime-ink ${
                   isHeroWide ? "sm:col-span-2" : ""
                 }`}
               >
-                <div className="relative aspect-video w-full overflow-hidden border-b border-border bg-black">
-                  <Image
+                <button
+                  type="button"
+                  onClick={() => onOpenVideo(video)}
+                  aria-label={`Play ${video.title}`}
+                  className="relative block aspect-video w-full cursor-pointer overflow-hidden border-b border-border bg-black text-left"
+                >
+                  <PortfolioImage
                     src={video.poster}
                     alt={video.title}
-                    fill
                     sizes={
                       isHeroWide
                         ? "(max-width: 1024px) 100vw, 66vw"
@@ -99,13 +102,13 @@ export function VideographySection({ onOpenVideo }: VideographySectionProps) {
 
                   <div className="pointer-events-none absolute inset-0 bg-black/25 transition-colors group-hover:bg-black/35" />
 
-                  <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                     <span className="flex h-12 w-12 items-center justify-center rounded-full bg-lime text-[#080808] shadow-lg transition-transform duration-200 group-hover:scale-110">
                       <Play className="ml-0.5 h-5 w-5 fill-current" aria-hidden="true" />
                     </span>
                   </div>
 
-                  <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between font-mono text-[11px] font-medium text-white">
+                  <div className="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between font-mono text-[11px] font-medium text-white">
                     <div className="flex items-center gap-1.5">
                       <span className="rounded-md bg-black/75 px-2 py-0.5 backdrop-blur-sm">
                         {video.orientation === "portrait" ? "9:16 REEL" : "16:9 FILM"}
@@ -120,7 +123,7 @@ export function VideographySection({ onOpenVideo }: VideographySectionProps) {
                       {video.durationSec.toFixed(1)}s
                     </span>
                   </div>
-                </div>
+                </button>
 
                 <div className="flex flex-1 flex-col justify-between p-5">
                   <div>
@@ -141,10 +144,7 @@ export function VideographySection({ onOpenVideo }: VideographySectionProps) {
                     </span>
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenVideo(video);
-                      }}
+                      onClick={() => onOpenVideo(video)}
                       className="ml-2 shrink-0 cursor-pointer font-semibold text-lime-ink hover:underline"
                     >
                       Play

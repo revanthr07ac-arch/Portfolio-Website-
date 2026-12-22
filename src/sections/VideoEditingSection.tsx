@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { PortfolioImage } from "@/components/PortfolioImage";
 import { Clock, Play, Scissors, Volume2 } from "lucide-react";
 import { SparkDoodle } from "@/components/EditorialDecor";
 import { Reveal } from "@/components/Reveal";
@@ -76,24 +76,27 @@ export function VideoEditingSection({ onOpenVideo }: VideoEditingSectionProps) {
           {editedCuts.map((video) => (
             <article
               key={video.id}
-              onClick={() => onOpenVideo(video)}
-              className="surface-card group flex cursor-pointer flex-col overflow-hidden rounded-xl transition-all duration-200 hover:-translate-y-0.5 hover:border-lime-ink"
+              className="surface-card group flex flex-col overflow-hidden rounded-xl transition-all duration-200 hover:-translate-y-0.5 hover:border-lime-ink"
             >
-              <div className="relative aspect-video w-full overflow-hidden border-b border-border bg-black">
-                <Image
+              <button
+                type="button"
+                onClick={() => onOpenVideo(video)}
+                aria-label={`Play edited cut: ${video.title}`}
+                className="relative block aspect-video w-full cursor-pointer overflow-hidden border-b border-border bg-black text-left"
+              >
+                <PortfolioImage
                   src={video.poster}
                   alt={video.title}
-                  fill
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                   className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                 />
                 <div className="pointer-events-none absolute inset-0 bg-black/25 transition-colors group-hover:bg-black/35" />
-                <div className="absolute inset-0 flex items-center justify-center">
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                   <span className="flex h-10 w-10 items-center justify-center rounded-full bg-lime text-[#080808] shadow-md transition-transform group-hover:scale-110">
                     <Play className="ml-0.5 h-4 w-4 fill-current" aria-hidden="true" />
                   </span>
                 </div>
-                <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between font-mono text-[11px] font-medium text-white">
+                <div className="pointer-events-none absolute bottom-2 left-2 right-2 flex items-center justify-between font-mono text-[11px] font-medium text-white">
                   <span className="inline-flex items-center gap-1 rounded-md bg-black/75 px-2 py-0.5">
                     <Volume2 className="h-3 w-3 text-[#C8FF00]" aria-hidden="true" />
                     Audio
@@ -103,7 +106,7 @@ export function VideoEditingSection({ onOpenVideo }: VideoEditingSectionProps) {
                     {video.durationSec.toFixed(1)}s
                   </span>
                 </div>
-              </div>
+              </button>
 
               <div className="flex flex-1 flex-col justify-between p-4">
                 <div>
@@ -116,6 +119,16 @@ export function VideoEditingSection({ onOpenVideo }: VideoEditingSectionProps) {
                   <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-secondary">
                     {video.description}
                   </p>
+                </div>
+
+                <div className="mt-3 flex items-center justify-end border-t border-border pt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => onOpenVideo(video)}
+                    className="cursor-pointer text-xs font-semibold text-lime-ink hover:underline"
+                  >
+                    Play Cut
+                  </button>
                 </div>
               </div>
             </article>

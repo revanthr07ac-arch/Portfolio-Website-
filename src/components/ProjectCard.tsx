@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { PortfolioImage } from "@/components/PortfolioImage";
 import { ArrowUpRight, Play } from "lucide-react";
 import type { FeaturedProject } from "@/data/portfolio";
 
@@ -15,20 +15,21 @@ export function ProjectCard({
 }: ProjectCardProps) {
   return (
     <article
-      onClick={() => onSelect(project)}
-      className={`surface-card group flex cursor-pointer flex-col overflow-hidden rounded-xl transition-all duration-200 hover:-translate-y-0.5 hover:border-lime-ink ${
+      className={`surface-card group flex flex-col overflow-hidden rounded-xl transition-all duration-200 hover:-translate-y-0.5 hover:border-lime-ink ${
         featuredWide ? "lg:col-span-2" : ""
       }`}
     >
-      <div
-        className={`relative w-full overflow-hidden border-b border-border bg-bg-secondary ${
+      <button
+        type="button"
+        onClick={() => onSelect(project)}
+        aria-label={`Open project: ${project.title}`}
+        className={`relative block w-full cursor-pointer overflow-hidden border-b border-border bg-bg-secondary text-left ${
           featuredWide ? "aspect-[16/9]" : "aspect-[4/3]"
         }`}
       >
-        <Image
+        <PortfolioImage
           src={project.coverSrc}
           alt={project.title}
-          fill
           sizes={
             featuredWide
               ? "(max-width: 1024px) 100vw, 66vw"
@@ -40,11 +41,11 @@ export function ProjectCard({
         />
 
         {project.kind === "video" && (
-          <div className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-lime text-[#080808] shadow-lg transition-transform group-hover:scale-110">
+          <div className="pointer-events-none absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-lime text-[#080808] shadow-lg transition-transform group-hover:scale-110">
             <Play className="ml-0.5 h-4 w-4 fill-current" aria-hidden="true" />
           </div>
         )}
-      </div>
+      </button>
 
       <div className="flex flex-1 flex-col justify-between p-5">
         <div>
@@ -71,10 +72,7 @@ export function ProjectCard({
           </span>
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect(project);
-            }}
+            onClick={() => onSelect(project)}
             className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap text-xs font-semibold text-lime-ink transition-transform group-hover:translate-x-0.5"
           >
             <span>View Project</span>
