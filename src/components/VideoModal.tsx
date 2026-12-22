@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Clock,
+  ExternalLink,
   Film,
   Loader2,
   Maximize2,
@@ -22,6 +23,11 @@ interface VideoModalProps {
   onClose: () => void;
 }
 
+interface VideoErrorState {
+  message: string;
+  diagnostic: string;
+}
+
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
   const mins = Math.floor(seconds / 60);
@@ -29,9 +35,97 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
+function detectInAppBrowser(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /Instagram|FBAN|FBAV|FB_IAB|Line|MicroMessenger|Snapchat|TikTok|BytedanceWebview|; wv\)/i.test(
+    navigator.userAgent
+  );
+}
+
+function mapMediaErrorCode(code?: number): string {
+  switch (code) {
+    case 1:
+      return "MEDIA_ERR_ABORTED (1)";
+    case 2:
+      return "MEDIA_ERR_NETWORK (2)";
+    case 3:
+      return "MEDIA_ERR_DECODE (3)";
+    case 4:
+      return "MEDIA_ERR_SRC_NOT_SUPPORTED (4)";
+    default:
+      return "UNKNOWN_MEDIA_ERROR";
+  }
+}
+
+async function diagnoseVideoError(
+  src: string,
+  mediaError: MediaError | null
+): Promise<VideoErrorState> {
+  const mediaLabel = mapMediaErrorCode(mediaError?.code);
+
+  try {
+    let response = await fetch(src, { method: "HEAD", cache: "no-store" });
+    if (response.status === 405 || response.status === 501) {
+      response = await fetch(src, {
+        method: "GET",
+        headers: { Range: "bytes=0-1" },
+        cache: "no-store",
+      });
+    }
+
+    const contentType = response.headers.get("content-type") || "unknown";
+    const diagnostic = `HTTP ${response.status} · ${contentType.split(";")[0]} · ${mediaLabel}`;
+
+    if (response.status >= 400) {
+      return {
+        message: `Video asset was not served by the host (HTTP ${response.status}). Open it directly in your browser or retry.`,
+        diagnostic,
+      };
+    }
+
+    if (contentType.toLowerCase().includes("text/html")) {
+      return {
+        message:
+          "Server returned an HTML page instead of an MP4 video stream. Open in external browser or contact host.",
+        diagnostic,
+      };
+    }
+  } catch {
+    return {
+      message:
+        "Unable to reach the video stream URL. Verify network access or open the video in your external browser.",
+      diagnostic: `NETWORK_FETCH_FAILED · ${mediaLabel}`,
+    };
+  }
+
+  if (mediaError?.code === 3) {
+    return {
+      message:
+        "This browser could not decode the H.264/AAC video stream cleanly. Try opening the video in your external browser.",
+      diagnostic: mediaError.message ? `${mediaLabel} · ${mediaError.message}` : mediaLabel,
+    };
+  }
+
+  if (mediaError?.code === 2) {
+    return {
+      message:
+        "Video streaming was interrupted mid-transfer. Tap Retry Video or open in your external browser.",
+      diagnostic: mediaLabel,
+    };
+  }
+
+  return {
+    message:
+      "This browser or in-app WebView could not play this MP4 stream inline. Try opening the video in your external browser.",
+    diagnostic: mediaError?.message ? `${mediaLabel} · ${mediaError.message}` : mediaLabel,
+  };
+}
+
 export function VideoModal({ video, onClose }: VideoModalProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const playerContainerRef = useRef<HTMLDivElement>(null);
+  const closingRef = useRef(false);
+  const playRequestedRef = useRef(false);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
@@ -40,17 +134,22 @@ export function VideoModal({ video, onClose }: VideoModalProps) {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isInAppBrowser, setIsInAppBrowser] = useState(false);
+  const [errorState, setErrorState] = useState<VideoErrorState | null>(null);
+
+  useEffect(() => {
+    setIsInAppBrowser(detectInAppBrowser());
+  }, []);
 
   const releaseVideoElement = useCallback(() => {
     const el = videoRef.current;
     if (!el) return;
+    closingRef.current = true;
+    playRequestedRef.current = false;
     try {
       el.pause();
       el.currentTime = 0;
       el.removeAttribute("src");
-      const sources = el.querySelectorAll("source");
-      sources.forEach((s) => s.removeAttribute("src"));
       el.load();
     } catch {
       // Ignore cleanup errors on already-detached nodes
@@ -93,12 +192,14 @@ export function VideoModal({ video, onClose }: VideoModalProps) {
     };
   }, [video, handleClose, releaseVideoElement]);
 
-  // Reset player state whenever the selected video changes (no forced autoplay)
+  // Reset player state cleanly whenever a video is selected
   useEffect(() => {
     if (!video) return;
+    closingRef.current = false;
+    playRequestedRef.current = false;
     setIsPlaying(false);
     setIsBuffering(false);
-    setErrorMessage(null);
+    setErrorState(null);
     setCurrentTime(0);
     setDuration(video.durationSec);
 
@@ -106,21 +207,23 @@ export function VideoModal({ video, onClose }: VideoModalProps) {
     if (el) {
       el.muted = isMuted;
       el.volume = volume;
-      if (el.readyState >= 1) {
-        setIsBuffering(false);
-      }
+      // Ensure Instagram / Android / iOS WebViews permit inline playback without hijacking fullscreen
+      el.setAttribute("webkit-playsinline", "true");
+      el.setAttribute("x5-playsinline", "true");
     }
   }, [video]);
 
   if (!video) return null;
 
   const isPortrait = video.orientation === "portrait";
+  const effectiveDuration = duration > 0 ? duration : video.durationSec;
 
   const handlePlayPause = async () => {
     const el = videoRef.current;
-    if (!el || errorMessage) return;
+    if (!el || errorState) return;
 
     if (el.paused || el.ended) {
+      playRequestedRef.current = true;
       try {
         el.muted = isMuted;
         el.volume = isMuted ? 0 : volume;
@@ -130,14 +233,28 @@ export function VideoModal({ video, onClose }: VideoModalProps) {
         await el.play();
       } catch (err) {
         setIsBuffering(false);
-        const msg =
-          err instanceof Error && err.name === "NotAllowedError"
-            ? "Playback was blocked by browser autoplay settings. Tap the Play button directly to start with audio."
-            : "Unable to start playback for this video. Please try again.";
-        setErrorMessage(msg);
+        playRequestedRef.current = false;
+        const isNotAllowed = err instanceof Error && err.name === "NotAllowedError";
+        setErrorState({
+          message: isNotAllowed
+            ? "Playback with audio was blocked by browser policy. Tap Play on the video controls or open in your external browser."
+            : "Unable to start inline playback in this browser. Tap Retry or open in your external browser.",
+          diagnostic:
+            err instanceof Error ? `${err.name}: ${err.message}` : "PLAY_REJECTED",
+        });
       }
     } else {
+      playRequestedRef.current = false;
       el.pause();
+    }
+  };
+
+  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const nextTime = Number(e.target.value);
+    const el = videoRef.current;
+    setCurrentTime(nextTime);
+    if (el && Number.isFinite(nextTime)) {
+      el.currentTime = nextTime;
     }
   };
 
@@ -180,7 +297,7 @@ export function VideoModal({ video, onClose }: VideoModalProps) {
         await container.requestFullscreen();
         return;
       } catch {
-        // Fallback below
+        // Fallback for iOS Safari / WebViews
       }
     }
 
@@ -192,9 +309,38 @@ export function VideoModal({ video, onClose }: VideoModalProps) {
   const handleRetry = () => {
     const el = videoRef.current;
     if (!el) return;
-    setErrorMessage(null);
+    closingRef.current = false;
+    playRequestedRef.current = true;
+    setErrorState(null);
     setIsBuffering(true);
+    el.src = video.src;
     el.load();
+    void el
+      .play()
+      .then(() => {
+        setIsBuffering(false);
+      })
+      .catch(() => {
+        setIsBuffering(false);
+        playRequestedRef.current = false;
+      });
+  };
+
+  const handleVideoError = () => {
+    const el = videoRef.current;
+    if (!el || closingRef.current || !el.getAttribute("src")) return;
+
+    const currentVideoSrc = video.src;
+    const mediaErr = el.error;
+    playRequestedRef.current = false;
+    setIsBuffering(false);
+    setIsPlaying(false);
+
+    void diagnoseVideoError(currentVideoSrc, mediaErr).then((diagnostic) => {
+      if (!closingRef.current) {
+        setErrorState(diagnostic);
+      }
+    });
   };
 
   return (
@@ -249,12 +395,15 @@ export function VideoModal({ video, onClose }: VideoModalProps) {
             <video
               ref={videoRef}
               key={video.id}
+              src={video.src}
               poster={video.poster}
               controls
               playsInline
               preload="metadata"
               muted={false}
-              onLoadStart={() => setIsBuffering(true)}
+              onLoadStart={() => {
+                if (playRequestedRef.current) setIsBuffering(true);
+              }}
               onLoadedMetadata={() => {
                 const el = videoRef.current;
                 setIsBuffering(false);
@@ -262,18 +411,44 @@ export function VideoModal({ video, onClose }: VideoModalProps) {
                   setDuration(el.duration);
                 }
               }}
+              onDurationChange={() => {
+                const el = videoRef.current;
+                if (el && Number.isFinite(el.duration) && el.duration > 0) {
+                  setDuration(el.duration);
+                }
+              }}
+              onLoadedData={() => setIsBuffering(false)}
               onCanPlay={() => setIsBuffering(false)}
-              onWaiting={() => setIsBuffering(true)}
+              onSuspend={() => setIsBuffering(false)}
+              onWaiting={() => {
+                if (playRequestedRef.current || isPlaying) {
+                  setIsBuffering(true);
+                }
+              }}
               onPlaying={() => {
+                playRequestedRef.current = false;
                 setIsPlaying(true);
                 setIsBuffering(false);
-                setErrorMessage(null);
+                setErrorState(null);
               }}
-              onPause={() => setIsPlaying(false)}
-              onEnded={() => setIsPlaying(false)}
+              onPause={() => {
+                playRequestedRef.current = false;
+                setIsPlaying(false);
+                setIsBuffering(false);
+              }}
+              onEnded={() => {
+                playRequestedRef.current = false;
+                setIsPlaying(false);
+                setIsBuffering(false);
+              }}
               onTimeUpdate={() => {
                 const el = videoRef.current;
                 if (el) setCurrentTime(el.currentTime);
+              }}
+              onSeeked={() => {
+                const el = videoRef.current;
+                if (el) setCurrentTime(el.currentTime);
+                setIsBuffering(false);
               }}
               onVolumeChange={() => {
                 const el = videoRef.current;
@@ -281,39 +456,32 @@ export function VideoModal({ video, onClose }: VideoModalProps) {
                 setIsMuted(el.muted || el.volume === 0);
                 setVolume(el.muted ? 0 : el.volume);
               }}
-              onError={() => {
-                setIsBuffering(false);
-                setIsPlaying(false);
-                setErrorMessage(
-                  "Failed to load this video file. Please check your connection and try again."
-                );
-              }}
+              onError={handleVideoError}
               className={`w-full rounded-lg bg-black object-contain ${
                 isFullscreen
                   ? "max-h-[85vh]"
                   : isPortrait
-                    ? "max-h-[58vh]"
-                    : "max-h-[62vh]"
+                    ? "max-h-[55vh]"
+                    : "max-h-[60vh]"
               }`}
             >
-              <source src={video.src} type="video/mp4" />
               Your browser does not support HTML5 MP4 video playback.
             </video>
 
             {/* Centered Explicit Play Trigger (does not block bottom native controls) */}
-            {!isPlaying && !isBuffering && !errorMessage && (
+            {!isPlaying && !isBuffering && !errorState && (
               <button
                 type="button"
                 onClick={handlePlayPause}
                 aria-label={`Play ${video.title} with audio`}
-                className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-lime text-[#080808] shadow-2xl transition-transform hover:scale-110"
+                className="absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-lime text-[#080808] shadow-2xl transition-transform hover:scale-110 sm:h-16 sm:w-16"
               >
                 <Play className="ml-0.5 h-6 w-6 fill-current" aria-hidden="true" />
               </button>
             )}
 
             {/* Buffering / Loading Indicator */}
-            {isBuffering && !errorMessage && (
+            {isBuffering && !errorState && (
               <div
                 role="status"
                 aria-live="polite"
@@ -324,30 +492,58 @@ export function VideoModal({ video, onClose }: VideoModalProps) {
               </div>
             )}
 
-            {/* Error State + Retry */}
-            {errorMessage && (
+            {/* Diagnostic Error State + Retry + External Browser Fallback */}
+            {errorState && (
               <div
                 role="alert"
-                className="absolute inset-4 flex flex-col items-center justify-center gap-3 rounded-xl border border-red-500/40 bg-black/90 p-6 text-center text-white"
+                className="absolute inset-3 flex flex-col items-center justify-center gap-3 rounded-xl border border-red-500/40 bg-black/92 p-5 text-center text-white sm:inset-4 sm:p-6"
               >
                 <AlertCircle className="h-7 w-7 text-red-400" aria-hidden="true" />
-                <p className="max-w-sm text-xs leading-relaxed text-neutral-200 sm:text-sm">
-                  {errorMessage}
+                <p className="max-w-md text-xs leading-relaxed text-neutral-200 sm:text-sm">
+                  {errorState.message}
                 </p>
-                <button
-                  type="button"
-                  onClick={handleRetry}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-lime px-4 py-2 text-xs font-bold text-[#080808]"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Retry Video</span>
-                </button>
+                <p className="max-w-md font-mono text-[11px] text-neutral-400">
+                  {errorState.diagnostic}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleRetry}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-lime px-4 py-2 text-xs font-bold text-[#080808]"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Retry Video</span>
+                  </button>
+                  <a
+                    href={video.src}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition-colors hover:border-lime hover:text-[#C8FF00]"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Open in Browser</span>
+                  </a>
+                </div>
               </div>
             )}
           </div>
 
-          {/* Dedicated Play/Pause, Volume & Fullscreen Control Strip */}
-          <div className="flex w-full flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#111114] px-4 py-2.5 text-xs text-white sm:px-6">
+          {/* Interactive Seek Scrubber */}
+          <div className="w-full border-t border-white/10 bg-[#111114] px-4 pt-2 sm:px-6">
+            <input
+              type="range"
+              min={0}
+              max={effectiveDuration}
+              step={0.1}
+              value={Math.min(currentTime, effectiveDuration)}
+              onChange={handleSeek}
+              aria-label="Seek video position"
+              className="h-1.5 w-full cursor-pointer accent-[#C8FF00]"
+            />
+          </div>
+
+          {/* Dedicated Play/Pause, Volume, Fullscreen & External Browser Control Strip */}
+          <div className="flex w-full flex-wrap items-center justify-between gap-2.5 bg-[#111114] px-4 py-2.5 text-xs text-white sm:px-6">
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -369,11 +565,11 @@ export function VideoModal({ video, onClose }: VideoModalProps) {
               </button>
 
               <span className="font-mono text-[11px] text-neutral-300">
-                {formatTime(currentTime)} / {formatTime(duration || video.durationSec)}
+                {formatTime(currentTime)} / {formatTime(effectiveDuration)}
               </span>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -408,6 +604,18 @@ export function VideoModal({ video, onClose }: VideoModalProps) {
                 />
               </div>
 
+              <a
+                href={video.src}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open ${video.title} directly in external browser`}
+                title="Open video in browser"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-black/50 px-2.5 text-xs font-medium text-white transition-colors hover:border-lime hover:text-[#C8FF00]"
+              >
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Open</span>
+              </a>
+
               <button
                 type="button"
                 onClick={handleToggleFullscreen}
@@ -424,7 +632,7 @@ export function VideoModal({ video, onClose }: VideoModalProps) {
           </div>
         </div>
 
-        {/* Footer Info */}
+        {/* Footer Info (+ In-App Browser Guidance when inside Instagram/WebView) */}
         <div className="border-t border-border bg-surface px-4 py-3 sm:px-6">
           <p className="text-xs leading-relaxed text-secondary sm:text-sm">
             {video.description}
@@ -432,6 +640,14 @@ export function VideoModal({ video, onClose }: VideoModalProps) {
           <p className="mt-1 text-[11px] font-medium text-secondary/80">
             {video.details}
           </p>
+          {isInAppBrowser && (
+            <p className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-bg-secondary px-3 py-1.5 text-[11px] text-secondary">
+              <span>
+                In-app browser detected — if playback or sound stalls, tap{" "}
+                <strong className="text-primary">Open</strong> or open this page in Chrome/Safari.
+              </span>
+            </p>
+          )}
         </div>
       </div>
     </div>

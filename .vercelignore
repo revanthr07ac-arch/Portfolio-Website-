@@ -1,7 +1,16 @@
-# Raw original asset folders (already optimized into public/media/)
-Designs/
-Pohotos/
-Videos/
-pfp/
-node_modules/
-.next/
+# Raw original asset folders at repo root only (anchored so public/videos is never matched)
+/Designs/
+/Pohotos/
+/Videos/
+/pfp/
+/node_modules/
+/.next/
+
+# Explicitly allow all deployable portfolio assets under public/
+!/public/
+!/public/videos/
+!/public/videos/**
+!/public/images/
+!/public/images/**
+!/public/docs/
+!/public/docs/**
